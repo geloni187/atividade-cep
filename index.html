@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DE RASTREAMENTO - ViaCEP</title> 
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>LOCALIZADOR DE ALVOS</h1>
+        <p class="status-text">[SISTEMA]: Aguardando entrada de dados...</p>
+        
+        <input type="text" id="cep" placeholder="DIGITE O CEP (8 DÍGITOS)" maxlength="8">
+        
+        <!-- Corrigido: apenas buscarCEP() para não dar erro de execução -->
+        <button onclick="buscarCEP()">INICIAR RASTREAMENTO</button>
+        
+        <div id="resultado">
+            <!-- As informações completas aparecerão aqui -->
+        </div>
+
+        <div class="footer-decor">
+            CONEXÃO ENCRIPTADA_V.2.4
+        </div>
+    </div>
+
+    <script>
+        function buscarCEP() {
+            const cep = document.getElementById('cep').value.replace(/\D/g, '');
+            const resultadoDiv = document.getElementById('resultado');
+
+            if (cep.length !== 8) {
+                resultadoDiv.innerHTML = '<p class="error">ERRO: CEP INVÁLIDO. REQUER 8 NÚMEROS.</p>';
+                return;
+            }
+
+            resultadoDiv.innerHTML = '<p class="loading">RASTREAMDO VIA SATÉLITE...</p>';
+
+            const url = `https://viacep.com.br/ws/${cep}/json/`;
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Erro na requisição: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.erro) {
+                        resultadoDiv.innerHTML = '<p class="error">CEP NÃO ENCONTRADO NA BASE DE DADOS.</p>';
+                    } else {
+                        // EXIBINDO TODAS AS FUNÇÕES: Estado, Região, DDD, IBGE e País
+                        resultadoDiv.innerHTML = `
+                            <div class="info-item"><strong>CEP:</strong> <span>${data.cep}</span></div>
+                            <div class="info-item"><strong>LOGRADOURO:</strong> <span>${data.logradouro || 'N/A'}</span></div>
+                            <div class="info-item"><strong>BAIRRO:</strong> <span>${data.bairro || 'N/A'}</span></div>
+                            <div class="info-item"><strong>CIDADE:</strong> <span>${data.localidade}</span></div>
+                            <div class="info-item"><strong>ESTADO:</strong> <span>${data.estado} (${data.uf})</span></div>
+                            <div class="info-item"><strong>REGIÃO:</strong> <span>${data.regiao}</span></div>
+                            <div class="info-item"><strong>DDD:</strong> <span>${data.ddd}</span></div>
+                            <div class="info-item"><strong>CÓDIGO IBGE:</strong> <span>${data.ibge}</span></div>
+                            <div class="info-item"><strong>PAÍS:</strong> <span>BRASIL</span></div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    resultadoDiv.innerHTML = `<p class="error">ERRO CRÍTICO: ${error.message}</p>`;
+                });
+        }
+    </script>
+</body>
+</html>
